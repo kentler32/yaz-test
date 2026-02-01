@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Yazı Testi</title>
+    
+    <style>
+        :root {
+            --bg: #050505; --panel: #0f0f0f; --main: #00f2ff; --sec: #7000ff;
+            --text: #ffffff; --sub: #666; --succ: #00ff88; --err: #ff004c;
+            --border: #222; --glow: 0 0 25px rgba(0, 242, 255, 0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        body { background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* --- SİTE İSMİ (HEADER) --- */
+        .site-header {
+            width: 100%; padding: 20px; text-align: center; background: var(--panel);
+            border-bottom: 2px solid var(--main); font-size: 28px; font-weight: 900;
+            letter-spacing: 5px; color: var(--main); text-transform: uppercase;
+            box-shadow: var(--glow); z-index: 1000;
+        }
+
+        /* --- GİRİŞ & KAYIT SİSTEMİ --- */
+        #auth-overlay {
+            position: fixed; inset: 0; background: var(--bg); z-index: 10000;
+            display: flex; justify-content: center; align-items: center;
+        }
+        .auth-container {
+            background: var(--panel); padding: 50px; border-radius: 40px; border: 2px solid var(--main);
+            width: 500px; text-align: center; box-shadow: var(--glow);
+        }
+        .auth-visualizer { height: 35px; color: var(--main); font-weight: 900; font-size: 22px; margin-bottom: 10px; text-transform: lowercase; }
+        .auth-input { width: 100%; padding: 18px; background: #000; border: 1px solid var(--border); border-radius: 12px; color: #fff; margin-bottom: 15px; font-size: 16px; }
+        .auth-btn-row { display: flex; gap: 10px; margin-top: 10px; }
+        .btn-primary { flex: 1; padding: 18px; background: var(--main); color: #000; border: none; border-radius: 12px; font-weight: 900; cursor: pointer; transition: 0.3s; }
+        .btn-guest { width: 100%; margin-top: 15px; background: none; border: none; color: var(--sub); text-decoration: underline; cursor: pointer; }
+
+        /* --- YAN PANEL --- */
+        #main-sidebar {
+            position: fixed; top: 0; left: -400px; width: 380px; height: 100%;
+            background: var(--panel); border-right: 1px solid var(--border); z-index: 5000;
+            padding: 30px; transition: 0.5s cubic-bezier(0.8, 0, 0.2, 1); display: flex; flex-direction: column;
+        }
+        #main-sidebar.active { left: 0; }
+        .sidebar-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); display: none; z-index: 4000; }
+
+        .profile-card { background: #000; padding: 20px; border-radius: 15px; margin-bottom: 20px; border: 1px solid var(--main); }
+        .rank-tag { font-size: 11px; padding: 4px 10px; background: var(--main); color: #000; border-radius: 4px; font-weight: 900; margin-top: 8px; display: inline-block; }
+
+        /* --- OYUN ALANI --- */
+        .game-wrapper { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+        
+        .typing-box {
+            width: 100%; max-width: 1100px; background: var(--panel); padding: 60px;
+            border-radius: 50px; border: 2px solid var(--border); position: relative;
+        }
+        #word-stream { display: flex; flex-wrap: wrap; font-size: 42px; line-height: 1.6; height: 160px; overflow: hidden; }
+        .w-unit { margin-right: 25px; color: #333; transition: 0.2s; white-space: nowrap; }
+        .w-unit.current { color: #fff; border-bottom: 5px solid var(--main); }
+        .w-unit.valid { color: var(--succ); }
+        .w-unit.invalid { color: var(--err); text-decoration: line-through; }
+
+        /* CANLI GÖRÜNÜM */
+        .live-preview-box {
+            margin-top: 40px; width: 100%; max-width: 800px; height: 110px;
+            background: #000; border: 3px solid var(--main); border-radius: 30px;
+            display: flex; justify-content: center; align-items: center;
+            font-size: 48px; font-weight: 900; box-shadow: var(--glow);
+            text-transform: lowercase;
+        }
+
+        /* KLAVYE */
+        .kb-container { margin-top: 40px; display: flex; flex-direction: column; gap: 8px; }
+        .kb-row { display: flex; gap: 6px; justify-content: center; }
+        .key {
+            width: 55px; height: 55px; background: #0a0a0a; border: 1px solid var(--border);
+            border-radius: 12px; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; color: #444; font-size: 15px; transition: 0.1s;
+        }
+        .key.correct-key { background: var(--succ) !important; color: #000; box-shadow: 0 0 15px var(--succ); }
+        .key.wrong-key { background: var(--err) !important; color: #fff; box-shadow: 0 0 15px var(--err); }
+
+        /* ALT HUD */
+        .bottom-hud {
+            position: fixed; bottom: 30px; width: 90%; max-width: 1100px;
+            display: flex; justify-content: space-around; background: var(--panel);
+            padding: 20px; border-radius: 25px; border: 1px solid var(--border);
+            left: 50%; transform: translateX(-50%);
+        }
+        .hud-stat { text-align: center; }
+        .hud-stat span { display: block; font-size: 10px; color: var(--sub); font-weight: 800; }
+        .hud-stat b { font-size: 24px; color: var(--main); }
+
+        .btn-refresh { position: fixed; left: 30px; bottom: 30px; background: var(--main); border: none; width: 60px; height: 60px; border-radius: 50%; cursor: pointer; font-size: 24px; color: #000; font-weight: 900; box-shadow: var(--glow); z-index: 2000; }
+
+        #master-input { opacity: 0; position: absolute; pointer-events: none; }
+    </style>
+</head>
+<body onclick="document.getElementById('master-input').focus()">
+
+    <div class="site-header">Yazı Testi</div>
+
+    <div id="auth-overlay">
+        <div class="auth-container">
+            <h1 style="color:var(--main)">Giriş Yap</h1>
+            <p style="color:var(--sub); margin-bottom: 25px;">Kayıt için geçerli bir e-posta adresi giriniz.</p>
+            
+            <div class="auth-visualizer" id="viz-n"></div>
+            <input type="text" id="in-nick" class="auth-input" placeholder="Nickname" oninput="viz('viz-n', this.value)">
+            
+            <div class="auth-visualizer" id="viz-m"></div>
+            <input type="email" id="in-mail" class="auth-input" placeholder="E-Posta (gmail, hotmail vb.)" oninput="viz('viz-m', this.value)">
+            
+            <div class="auth-btn-row">
+                <button class="btn-primary" onclick="authProcess('register')">KAYIT OL</button>
+                <button class="btn-primary" style="background:var(--sec); color:#fff;" onclick="authProcess('login')">GİRİŞ YAP</button>
+            </div>
+            <button class="btn-guest" onclick="guestIn()">Misafir Olarak Devam Et</button>
+        </div>
+    </div>
+
+    <div class="sidebar-overlay" id="overlay" onclick="sbToggle(false)"></div>
+    <div id="main-sidebar">
+        <div class="profile-card">
+            <h3 id="u-name">Misafir Kullanıcı</h3>
+            <span class="rank-tag" id="u-rank">YAZI ÇAYLAĞI</span>
+            <p style="font-size: 11px; color: var(--sub); margin-top:10px;" id="u-mail-view">@misafir</p>
+        </div>
+
+        <label style="font-size:10px; color:var(--sub); font-weight:900;">OYUN MODU</label>
+        <div style="margin:10px 0 20px 0;">
+            <button class="btn-primary" style="width:100%; margin-bottom:5px;" onclick="setMode('sp')">Single Player</button>
+            <button class="btn-primary" style="width:100%; background:var(--sec); color:#fff;" onclick="setMode('mp')">Bot Düello (Multiplayer)</button>
+        </div>
+
+        <label style="font-size:10px; color:var(--sub); font-weight:900;">BOT ZORLUĞU</label>
+        <select id="bot-diff" style="width:100%; padding:12px; background:#000; color:#fff; border:1px solid var(--border); border-radius:8px; margin-top:5px;">
+            <option value="easy">Kolay Mod</option>
+            <option value="medium">Orta Mod</option>
+            <option value="hard">Zor Mod</option>
+        </select>
+
+        <label style="font-size:10px; color:var(--sub); font-weight:900; margin-top:20px; display:block;">ARKADAŞ LİSTESİ</label>
+        <div id="friend-list" style="background:#000; border-radius:10px; height:150px; overflow-y:auto; padding:10px; margin-top:5px; border:1px solid var(--border);">
+            <div style="font-size:12px; color:var(--sub)">Arkadaşların çevrimdışı.</div>
+        </div>
+
+        <button class="btn-primary" style="margin-top:auto; background:var(--err); color:#fff;" onclick="location.reload()">SİSTEMDEN ÇIK</button>
+    </div>
+
+    <div style="padding:10px 40px; display:flex; justify-content:flex-end;">
+        <div class="hud-stat" style="background:var(--panel); padding:10px 25px; border-radius:12px; border:1px solid var(--border);">
+            <span>KALAN SÜRE</span><b id="timer">60</b>
+        </div>
+    </div>
+
+    <button onclick="sbToggle(true)" style="position:fixed; left:30px; top:110px; background:var(--panel); border:1px solid var(--main); color:var(--main); padding:10px 20px; border-radius:10px; font-weight:900; cursor:pointer; z-index:100;">AYARLAR</button>
+
+    <div class="game-wrapper">
+        <div class="typing-box">
+            <div id="word-stream"></div>
+        </div>
+
+        <div class="live-preview-box" id="live-mon">Hazır!</div>
+
+        <div class="kb-container">
+            <div class="kb-row" id="kb-1"></div>
+            <div class="kb-row" id="kb-2"></div>
+            <div class="kb-row" id="kb-3"></div>
+        </div>
+    </div>
+
+    <button class="btn-refresh" onclick="resetGame()">↺</button>
+
+    <div class="bottom-hud">
+        <div class="hud-stat"><span>DOĞRU</span><b id="st-ok" style="color:var(--succ)">0</b></div>
+        <div class="hud-stat"><span>YANLIŞ</span><b id="st-err" style="color:var(--err)">0</b></div>
+        <div class="hud-stat"><span>KALAN</span><b id="st-null">0</b></div>
+        <div class="hud-stat"><span>XP PUANI</span><b id="st-xp">0</b></div>
+    </div>
+
+    <input type="text" id="master-input" autocomplete="off" spellcheck="false">
+
+    <script>
+        const DB_KEY = "YAZI_TESTI_FINAL";
+        const VALID_MAILS = ["@gmail.com", "@hotmail.com", "@outlook.com", "@yahoo.com"];
+        const POOL = ["zaman", "odak", "performans", "yazılım", "hız", "başarı", "disiplin", "arena", "şampiyon", "sistem", "gelecek", "hedef", "zafer", "zeka", "mantık", "kalite", "fark", "enerji", "akış", "denge", "ritim", "ustalık", "merhaba", "donanım", "internet", "modern", "sanat", "müzik", "spor", "sağlık", "huzur", "mutluluk", "deneyim", "tecrübe", "hikaye", "roman", "şiir", "bilim", "robot", "teknoloji", "galaksi", "yıldız", "gezegen", "dünya", "bilgi", "ders", "not", "sınav", "üniversite", "öğrenci", "hoca", "dosya", "klasör", "indir", "yükle", "güncelle", "sil", "kopyala", "yapıştır", "kes"];
+        
+        let user = null, game = { isLive: false, time: 60, ok: 0, err: 0, idx: 0, xp: 0 }, timer;
+
+        function viz(id, val) { document.getElementById(id).innerText = val; }
+
+        function authProcess(type) {
+            const nick = document.getElementById('in-nick').value.trim();
+            const mail = document.getElementById('in-mail').value.trim();
+            if(!nick || !VALID_MAILS.some(v => mail.endsWith(v))) return alert("Geçerli Nick ve E-posta giriniz!");
+
+            let db = JSON.parse(localStorage.getItem(DB_KEY) || '{"users":[]}');
+            if(type === 'register') {
+                if(db.users.some(u => u.mail === mail)) return alert("Bu e-posta kayıtlı!");
+                user = { nick, mail, xp: 0 };
+                db.users.push(user);
+                localStorage.setItem(DB_KEY, JSON.stringify(db));
+            } else {
+                let found = db.users.find(u => u.mail === mail);
+                if(!found) return alert("Hesap bulunamadı!");
+                user = found;
+            }
+            loginIn();
+        }
+
+        function guestIn() { user = { nick: "Misafir", mail: "misafir@test.com", xp: 0 }; loginIn(); }
+
+        function loginIn() {
+            document.getElementById('auth-overlay').style.display = 'none';
+            document.getElementById('u-name').innerText = user.nick;
+            document.getElementById('u-mail-view').innerText = user.mail;
+            updateRank();
+            resetGame();
+        }
+
+        function updateRank() {
+            let r = "YAZI ÇAYLAĞI";
+            if(user.xp > 500) r = "HIZ TUTKUNU";
+            if(user.xp > 2000) r = "KLAVYE ŞÖVALYESİ";
+            if(user.xp > 10000) r = "YAZI EFSANESİ";
+            document.getElementById('u-rank').innerText = r;
+            document.getElementById('st-xp').innerText = user.xp;
+        }
+
+        function sbToggle(s) { 
+            document.getElementById('main-sidebar').classList.toggle('active', s);
+            document.getElementById('overlay').style.display = s ? 'block' : 'none';
+        }
+
+        function resetGame() {
+            clearInterval(timer);
+            game = { isLive: false, time: 60, ok: 0, err: 0, idx: 0 };
+            document.getElementById('timer').innerText = "60";
+            document.getElementById('st-ok').innerText = "0";
+            document.getElementById('st-err').innerText = "0";
+            document.getElementById('st-null').innerText = "0";
+            document.getElementById('live-mon').innerText = "Yazmaya Başla...";
+            const stream = document.getElementById('word-stream');
+            stream.innerHTML = ""; stream.style.transform = "translateY(0px)";
+            for(let i=0; i<400; i++) stream.innerHTML += `<span class="w-unit" id="w-${i}">${POOL[Math.floor(Math.random() * POOL.length)]}</span>`;
+            document.getElementById('w-0').classList.add('current');
+            document.getElementById('master-input').value = "";
+            document.getElementById('master-input').focus();
+        }
+
+        const rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"];
+        rows.forEach((r, i) => {
+            const c = document.getElementById('kb-' + (i+1));
+            r.split("").forEach(char => c.innerHTML += `<div class="key" id="k-${char}">${char}</div>`);
+        });
+
+        document.getElementById('master-input').addEventListener('input', (e) => {
+            const val = e.target.value;
+            const target = document.getElementById(`w-${game.idx}`).innerText;
+
+            if(!game.isLive && val.length > 0) {
+                game.isLive = true;
+                timer = setInterval(() => {
+                    game.time--;
+                    document.getElementById('timer').innerText = game.time;
+                    if(game.time <= 0) { 
+                        clearInterval(timer);
+                        user.xp += (game.ok * 10);
+                        updateRank();
+                        alert("Süre Bitti! Doğru: " + game.ok);
+                        resetGame();
+                    }
+                }, 1000);
+            }
+
+            let monHtml = "";
+            for(let i=0; i<target.length; i++) {
+                if(i < val.length) {
+                    if(val[i] === target[i]) {
+                        monHtml += `<span style="color:var(--succ)">${target[i]}</span>`;
+                    } else {
+                        monHtml += `<span style="color:var(--err)">${target[i]}</span>`;
+                        visualKey(val[i].toUpperCase(), 'wrong-key');
+                    }
+                } else monHtml += `<span>${target[i]}</span>`;
+            }
+            document.getElementById('live-mon').innerHTML = monHtml;
+
+            if(val.endsWith(" ")) {
+                const typed = val.trim();
+                const el = document.getElementById(`w-${game.idx}`);
+                if(typed === target) { el.className = 'w-unit valid'; game.ok++; }
+                else if(typed !== "") { el.className = 'w-unit invalid'; game.err++; }
+                game.idx++; e.target.value = "";
+                document.getElementById('st-ok').innerText = game.ok;
+                document.getElementById('st-err').innerText = game.err;
+                document.getElementById('st-null').innerText = 400 - game.idx;
+                const next = document.getElementById(`w-${game.idx}`);
+                next.classList.add('current');
+                if(next.offsetTop > 70) document.getElementById('word-stream').style.transform = `translateY(-${next.offsetTop - 20}px)`;
+            }
+        });
+
+        function visualKey(key, cls) {
+            const el = document.getElementById(`k-${key}`);
+            if(el) { el.classList.add(cls); setTimeout(() => el.classList.remove(cls), 150); }
+        }
+
+        document.addEventListener('keydown', (e) => visualKey(e.key.toUpperCase(), 'correct-key'));
+    </script>
+</body>
+</html>
